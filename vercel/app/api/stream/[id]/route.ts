@@ -1,7 +1,7 @@
 import { q } from "@/lib/db";
 import { needActive } from "@/lib/auth";
 import { dec } from "@/lib/crypto";
-export const maxDuration = 60;
+export const maxDuration = 26;
 export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { s, res } = await needActive();
   if (!s) return res!;

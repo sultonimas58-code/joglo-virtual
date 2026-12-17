@@ -5,7 +5,7 @@ import bcrypt from "bcryptjs";
  * Versi Vercel: database PostgreSQL (Neon, gratis) menggantikan SQLite.
  * Isi DATABASE_URL di env Vercel (Neon/Vercel Postgres).
  */
-const sql = postgres(process.env.DATABASE_URL || "postgresql://none@none/none", { max: 2, prepare: false, idle_timeout: 20, connect_timeout: 15 });
+const sql = postgres(process.env.DATABASE_URL || "postgresql://none@none/none", { max: 2, prepare: false, idle_timeout: 20, connect_timeout: 15, onnotice: () => {} });
 export const qa = async (t: string, p: unknown[] = []) => (await sql.unsafe(t, p as any[])) as Record<string, any>[];
 export const q = async (t: string, p: unknown[] = []) => (await qa(t, p))[0];
 export const run = async (t: string, p: unknown[] = []) => ({ id: ((await qa(t, p))[0]?.id ?? 0) as number });
@@ -23,6 +23,7 @@ export async function uniqueCode() {
 }
 
 async function init() {
+  if (!process.env.DATABASE_URL) throw new Error("DATABASE_URL belum diisi (Vercel → Settings → Environment Variables).");
   await qa(`
 CREATE TABLE IF NOT EXISTS users (id SERIAL PRIMARY KEY, username TEXT UNIQUE, password_hash TEXT, role TEXT DEFAULT 'user', status TEXT DEFAULT 'pending', created_at TEXT DEFAULT ${TS}, last_login TEXT);
 CREATE TABLE IF NOT EXISTS tokens (id SERIAL PRIMARY KEY, code TEXT UNIQUE, quota INTEGER DEFAULT 10, used INTEGER DEFAULT 0, status TEXT DEFAULT 'active', buyer_note TEXT DEFAULT '', user_id INTEGER, created_at TEXT DEFAULT ${TS}, activated_at TEXT, label TEXT DEFAULT '');

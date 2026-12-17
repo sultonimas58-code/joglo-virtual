@@ -3,7 +3,7 @@ import { needActive, userToken } from "@/lib/auth";
 import { getProvider } from "@/lib/providers";
 import { tick } from "@/lib/worker";
 
-export const maxDuration = 60;
+export const maxDuration = 26;
 export const dynamic = "force-dynamic";
 
 export async function GET() {
@@ -11,7 +11,7 @@ export async function GET() {
   if (!s) return res!;
   // jalankan/cek pekerjaan (versi Vercel: dipicu polling browser). Hasil ditampilkan walau tick belum selesai.
   const t = tick().catch(() => {});
-  await Promise.race([t, new Promise((r) => setTimeout(r, 12_000))]);
+  await Promise.race([t, new Promise((r) => setTimeout(r, 7_000))]);
   const rows = (await qa("SELECT id,provider,kind,ratio,duration,prompt,status,progress,error,created_at FROM jobs WHERE user_id=$1 ORDER BY id DESC LIMIT 40", [s.uid])) as Record<string, unknown>[];
   return Response.json({ jobs: rows.map((r) => ({ ...r, result: r.status === "done" ? `/api/stream/${r.id}` : "" })) });
 }
