@@ -2,7 +2,7 @@
 # Pasang JOGLO Virtual + VPN Cloudflare WARP (gratis) langsung dari repo GitHub. Ubuntu 24.04.
 # Pemakaian:  bash install-from-repo.sh <URL_REPO_GIT>   (contoh: https://TOKEN@github.com/user/repo.git)
 set -e
-REPO="${1:-__REPO_URL__}"
+REPO="${1:-https://github.com/sultonimas58-code/joglo-virtual.git}"
 APP=/opt/joglo
 PORT=3000
 echo "== 1/6 Paket dasar =="
