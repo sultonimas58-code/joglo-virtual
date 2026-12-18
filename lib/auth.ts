@@ -7,7 +7,17 @@ export type Session = { uid: number; username: string; role: string };
 
 export async function createSession(s: Session) {
   const token = await new SignJWT({ ...s }).setProtectedHeader({ alg: "HS256" }).setIssuedAt().setExpirationTime("7d").sign(secret);
-  (await cookies()).set("jg_session", token, { httpOnly: true, sameSite: "lax", secure: process.env.NODE_ENV === "production", path: "/", maxAge: 60 * 60 * 24 * 7 });
+  // Set SESSION_COOKIE_SECURE=true only when the site is served over HTTPS.
+  // Plain HTTP on a raw VPS IP requires this to be false, otherwise browsers
+  // will refuse to send the session cookie and users appear logged out.
+  const secureCookie = process.env.SESSION_COOKIE_SECURE === "true";
+  (await cookies()).set("jg_session", token, {
+    httpOnly: true,
+    sameSite: "lax",
+    secure: secureCookie,
+    path: "/",
+    maxAge: 60 * 60 * 24 * 7,
+  });
 }
 export async function destroySession() { (await cookies()).delete("jg_session"); }
 export async function getSession(): Promise<Session | null> {
