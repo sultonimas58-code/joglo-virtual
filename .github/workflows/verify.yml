@@ -1,0 +1,20 @@
+name: Verify JOGLO
+on:
+  push:
+    branches: ["feature/per-user-vpn-proxy"]
+  pull_request:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+        env:
+          SESSION_SECRET: ci-session-secret-012345678901234567890123
+          ENC_KEY: ci-encryption-key-012345678901234567890123
