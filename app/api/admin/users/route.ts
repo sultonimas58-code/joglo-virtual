@@ -25,15 +25,22 @@ export async function POST(req: Request) {
   const isSelf = target.id === s!.uid;
   switch (b.action) {
     case "approve": {
-      db.prepare("UPDATE users SET status='active' WHERE id=?").run(id);
-      db.prepare("UPDATE tokens SET status='active', activated_at=COALESCE(activated_at,CURRENT_TIMESTAMP) WHERE user_id=? AND status='pending'").run(id);
-      const t = db.prepare("SELECT code FROM tokens WHERE user_id=?").get(id) as { code: string } | undefined;
-      if (!t) { let c = makeCode(); while (db.prepare("SELECT 1 FROM tokens WHERE code=?").get(c)) c = makeCode(); db.prepare("INSERT INTO tokens (code,quota,status,user_id,activated_at) VALUES (?,?,?,?,CURRENT_TIMESTAMP)").run(c, Number(b.quota) || 10, "active", id); }
+      db.transaction(() => {
+        db.prepare("UPDATE users SET status='active' WHERE id=? AND role='user'").run(id);
+        db.prepare("UPDATE tokens SET status='active', activated_at=COALESCE(activated_at,CURRENT_TIMESTAMP) WHERE user_id=? AND status='pending'").run(id);
+        const t = db.prepare("SELECT id FROM tokens WHERE user_id=?").get(id);
+        if (!t) {
+          let c = makeCode();
+          while (db.prepare("SELECT 1 FROM tokens WHERE code=?").get(c)) c = makeCode();
+          db.prepare("INSERT INTO tokens (code,quota,status,user_id,activated_at) VALUES (?,?,?,?,CURRENT_TIMESTAMP)").run(c, Number(b.quota) || 10, "active", id);
+        }
+      })();
       break;
     }
     case "block": {
       if (isSelf) return Response.json({ error: "Tidak bisa memblokir diri sendiri" }, { status: 400 });
       db.prepare("UPDATE users SET status='blocked' WHERE id=?").run(id);
+      db.prepare("UPDATE tokens SET status='blocked' WHERE user_id=?").run(id);
       break;
     }
     case "delete": {
