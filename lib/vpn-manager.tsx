@@ -23,8 +23,8 @@ export function VpnManager() {
     <div className="row between"><div><b style={{ color: "#e7c477" }}>JOGLO VPN</b><div className="small">Proxy pribadi untuk akun ini</div></div><span className={"tag " + (enabled ? "done" : "failed")}>{enabled ? "AKTIF" : "NONAKTIF"}</span></div>
     <div className="row between" style={{ marginTop: 12 }}><div><div className="small">IP keluar</div><b>{state?.ip || "—"}</b><div className="small">{state?.country || "Belum terhubung"} {state?.org ? "· " + state.org : ""}</div></div>
       <button className="btn sm" disabled={busy || !state?.proxy?.configured} onClick={() => action("toggle", { proxyUrl: enabled ? "off" : "on" })}>{busy ? "Memproses..." : enabled ? "VPN OFF" : "VPN ON"}</button></div>
-    <label className="field" style={{ marginTop: 14 }}>Proxy VPN pribadi<input className="search" type="password" value={proxyUrl} onChange={e => setProxyUrl(e.target.value)} placeholder="socks5://user:password@host:1080 atau http://host:port" autoComplete="off" /></label>
-    <div className="small" style={{ marginTop: -6 }}>Mendukung HTTP, HTTPS, SOCKS5. Kredensial disimpan terenkripsi dan tidak ditampilkan kembali.</div>
+    <label className="field" style={{ marginTop: 14 }}>Proxy VPN pribadi<input className="search" type="password" value={proxyUrl} onChange={e => setProxyUrl(e.target.value)} placeholder="http://user:password@host:port" autoComplete="off" /></label>
+    <div className="small" style={{ marginTop: -6 }}>Mendukung proxy HTTP dan HTTPS. SOCKS5 belum didukung pada versi ini. Kredensial disimpan terenkripsi dan tidak ditampilkan kembali.</div>
     <div className="row" style={{ flexWrap: "wrap", marginTop: 10 }}>
       <button className="btn sm ghost" disabled={busy || !proxyUrl.trim()} onClick={() => action("test", { proxyUrl })}>Uji proxy</button>
       <button className="btn sm" disabled={busy || !proxyUrl.trim()} onClick={() => action("save", { proxyUrl })}>Simpan proxy</button>
