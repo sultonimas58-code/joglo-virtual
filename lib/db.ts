@@ -12,12 +12,19 @@ const db = new Database(path.join(DATA_DIR, "joglo.db"));
 db.pragma("journal_mode = WAL");
 
 db.exec(`
-CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, username TEXT UNIQUE, password_hash TEXT, role TEXT DEFAULT 'user', status TEXT DEFAULT 'pending', created_at TEXT DEFAULT CURRENT_TIMESTAMP, last_login TEXT);
+CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, username TEXT UNIQUE, password_hash TEXT, role TEXT DEFAULT 'user', status TEXT DEFAULT 'pending', created_at TEXT DEFAULT CURRENT_TIMESTAMP, last_login TEXT, vpn_proxy_enc TEXT DEFAULT '', vpn_proxy_enabled INTEGER DEFAULT 0);
 CREATE TABLE IF NOT EXISTS tokens (id INTEGER PRIMARY KEY, code TEXT UNIQUE, quota INTEGER DEFAULT 10, used INTEGER DEFAULT 0, status TEXT DEFAULT 'active', buyer_note TEXT DEFAULT '', user_id INTEGER, created_at TEXT DEFAULT CURRENT_TIMESTAMP, activated_at TEXT);
 CREATE TABLE IF NOT EXISTS ai_accounts (id INTEGER PRIMARY KEY, user_id INTEGER, provider TEXT, label TEXT, username_enc TEXT DEFAULT '', password_enc TEXT DEFAULT '', api_key_enc TEXT DEFAULT '', created_at TEXT DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE IF NOT EXISTS jobs (id INTEGER PRIMARY KEY, user_id INTEGER, ai_account_id INTEGER, provider TEXT, kind TEXT, ratio TEXT, duration INTEGER, prompt TEXT, character_path TEXT, status TEXT DEFAULT 'queued', progress INTEGER DEFAULT 0, error TEXT DEFAULT '', result_path TEXT DEFAULT '', result_type TEXT DEFAULT '', external_id TEXT DEFAULT '', phase TEXT DEFAULT '', created_at TEXT DEFAULT CURRENT_TIMESTAMP, updated_at TEXT DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT);
 `);
+
+// Migrasi ringan: konfigurasi proxy VPN pribadi per pengguna.
+{
+  const ucols = (db.prepare("PRAGMA table_info(users)").all() as { name: string }[]).map((c) => c.name);
+  if (!ucols.includes("vpn_proxy_enc")) db.exec("ALTER TABLE users ADD COLUMN vpn_proxy_enc TEXT DEFAULT ''");
+  if (!ucols.includes("vpn_proxy_enabled")) db.exec("ALTER TABLE users ADD COLUMN vpn_proxy_enabled INTEGER DEFAULT 0");
+}
 
 // Migrasi ringan: kolom baru untuk streaming hasil tanpa menyimpan file
 {
