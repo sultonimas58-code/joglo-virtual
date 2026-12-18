@@ -3,6 +3,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { api, Brand, ChangePw, Modal, Toast, useInfo, useToast } from "@/lib/ui";
 import { QuotaBanner, useVpn, VpnBadge } from "@/lib/notify";
+import { VpnManager } from "@/lib/vpn-manager";
 
 export default function Home() {
   const router = useRouter();
@@ -35,6 +36,7 @@ export default function Home() {
       </div>
 
       <div className="row" style={{ margin: "10px 0 0" }}><VpnBadge vpn={vpn} /></div>
+      <VpnManager />
       {d.token && info.settings.wa_number && <QuotaBanner left={d.token.left} quota={d.token.quota} waLink={`https://wa.me/${String(info.settings.wa_number).replace(/[^0-9]/g, "")}?text=${encodeURIComponent("Halo admin, saya mau beli token lagi. Username: " + info.user.username)}`} sites={info.providers.map((p: any) => ({ name: p.name, site: p.site }))} />}
       {d.token && (
         <div className="panel" style={{ marginTop: 14 }}>
