@@ -52,7 +52,7 @@ export default function AdminPage() {
                 <div className="small">{u.code ? `Token ${u.code} · ${u.used ?? 0}/${u.quota ?? 0}` : "tanpa token"} · {u.accounts} akun · {u.jobs} generate</div></div>
               <span className={"pill " + (u.status === "active" ? "active" : u.status === "pending" ? "pending" : "rejected")}>{u.status}</span>
               <div className="row" style={{ marginLeft: "auto", flexWrap: "wrap" }}>
-                {u.status !== "active" && <button className="btn sm" onClick={() => act(u.id, "approve")}>Aktifkan</button>}
+                {u.status !== "active" && <button className="btn sm" onClick={() => act(u.id, "approve")}>Setujui & aktifkan token</button>}
                 {u.status === "active" && <button className="btn sm ghost" onClick={() => act(u.id, "block")}>Blokir</button>}
                 <button className="btn sm ghost" onClick={() => act(u.id, "resetpw")}>Reset password</button>
                 <button className="btn sm ghost" onClick={() => api("/api/admin/users", { id: u.id, action: "role", role: u.role === "admin" ? "user" : "admin" }).then(load)}>{u.role === "admin" ? "Jadikan user" : "Jadikan admin"}</button>
@@ -85,7 +85,7 @@ function Tokens({ tok, reload, say, showTok, setShowTok }: any) {
   const list = (tok.tokens || []).filter((t: any) => (filter === "ready" ? !t.user_id && t.status === "active" : filter === "used" ? !!t.user_id : t.status === "pending"));
   return <>
     <form className="panel" onSubmit={async (e) => { e.preventDefault(); const r = await api("/api/admin/tokens", { action: "generate", count, quota, note }); if (r.made) { setMade(r.made); say(`${r.made.length} token dibuat`); reload(); } }}>
-      <b>Buat token baru (untuk dijual via WA)</b>
+      <b>Buat token manual (untuk dijual via WA)</b>
       <div className="row" style={{ marginTop: 10, flexWrap: "wrap" }}>
         <label className="field">Jumlah<input value={count} onChange={(e) => setCount(+e.target.value)} inputMode="numeric" style={{ width: 90 }} /></label>
         <label className="field">Kuota generate/token<input value={quota} onChange={(e) => setQuota(+e.target.value)} inputMode="numeric" style={{ width: 110 }} /></label>
@@ -108,7 +108,7 @@ function Tokens({ tok, reload, say, showTok, setShowTok }: any) {
           <span className="small">{t.user_id ? `user: ${t.username || "#" + t.user_id}` : t.buyer_note || "belum terjual"} · {t.used}/{t.quota}</span>
           <span className={"tag " + (t.status === "blocked" ? "failed" : "done")}>{t.status}</span>
           <div className="row" style={{ marginLeft: "auto" }}>
-            {t.status === "pending" && t.user_id && <button className="btn sm" onClick={async () => { await api("/api/admin/users", { id: t.user_id, action: "approve", quota: t.quota }); reload(); }}>Aktifkan</button>}
+            {t.status === "pending" && t.user_id && <button className="btn sm" onClick={async () => { await api("/api/admin/users", { id: t.user_id, action: "approve", quota: t.quota }); reload(); }}>Setujui akun & aktifkan</button>}
             <button className="btn sm ghost" onClick={async () => { const q = prompt("Kuota baru:", String(t.quota)); if (q) { await api("/api/admin/tokens", { action: "quota", id: t.id, quota: +q }); reload(); } }}>Kuota</button>
             <button className="btn sm ghost" onClick={async () => { await api("/api/admin/tokens", { action: "reset", id: t.id }); say("Pemakaian direset"); reload(); }}>Reset pakai</button>
             <button className="btn sm ghost" onClick={async () => { await api("/api/admin/tokens", { action: "block", id: t.id }); reload(); }}>{t.status === "blocked" ? "Buka" : "Blokir"}</button>
