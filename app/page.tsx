@@ -2,12 +2,12 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useState } from "react";
 import { api, Brand, ChangePw, Modal, Toast, useInfo, useToast } from "@/lib/ui";
-import { QuotaBanner, useVpn, VpnBadge } from "@/lib/notify";
+import { QuotaBanner } from "@/lib/notify";
+import { VpnManager } from "@/lib/vpn-manager";
 
 export default function Home() {
   const router = useRouter();
   const info = useInfo();
-  const vpn = useVpn();
   const [d, setD] = useState<any>(null);
   const [form, setForm] = useState(false);
   const [pw, setPw] = useState(false);
@@ -34,7 +34,7 @@ export default function Home() {
         </div>
       </div>
 
-      <div className="row" style={{ margin: "10px 0 0" }}><VpnBadge vpn={vpn} /></div>
+      <VpnManager />
       {d.token && info.settings.wa_number && <QuotaBanner left={d.token.left} quota={d.token.quota} waLink={`https://wa.me/${String(info.settings.wa_number).replace(/[^0-9]/g, "")}?text=${encodeURIComponent("Halo admin, saya mau beli token lagi. Username: " + info.user.username)}`} sites={info.providers.map((p: any) => ({ name: p.name, site: p.site }))} />}
       {d.token && (
         <div className="panel" style={{ marginTop: 14 }}>
@@ -76,6 +76,7 @@ export default function Home() {
 
       {openAcc && <OpenAcc acc={openAcc} provider={P(openAcc.provider)} onClose={() => setOpenAcc(null)} />}
       {edit && <EditAcc acc={edit} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); say("Disimpan"); load(); }} />}
+      <div className="panel" style={{ marginTop: 20, textAlign: "center" }}><b>Tentang Aplikasi</b><div className="small" style={{ marginTop: 6 }}>JOGLO Virtual · Versi 1.0.0</div></div>
       {pw && <ChangePw onClose={() => setPw(false)} />}
       <Toast msg={msg} />
     </div>

@@ -1,6 +1,7 @@
 import db from "@/lib/db";
 import { needActive } from "@/lib/auth";
 import { dec } from "@/lib/crypto";
+import { fetchForUser } from "@/lib/user-proxy";
 
 /**
  * Web hanya penghubung: hasil video diproxy langsung dari server generator AI (lewat VPN),
@@ -29,7 +30,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   if (j.stream_kind !== "manus") headers.authorization = `Bearer ${key}`;
   const range = req.headers.get("range");
   if (range) headers.range = range;
-  const up = await fetch(url, { headers, signal: AbortSignal.timeout(120_000) });
+  const up = await fetchForUser(j.user_id, url, { headers, signal: AbortSignal.timeout(120_000) });
   if (!up.ok && up.status !== 206) return new Response("Sumber video tidak tersedia (mungkin sudah kedaluwarsa di server AI)", { status: 502 });
   const h = new Headers();
   for (const k of ["content-type", "content-length", "content-range", "accept-ranges"]) { const v = up.headers.get(k); if (v) h.set(k, v); }
