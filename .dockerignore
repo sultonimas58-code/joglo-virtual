@@ -1,0 +1,14 @@
+# Jangan masukkan proyek deployment Vercel ke build Docker Ubuntu/SQLite.
+vercel/
+
+# Cache dan hasil build lokal
+.git/
+.github/
+node_modules/
+.next/
+*.tsbuildinfo
+
+# Data dan konfigurasi rahasia tidak boleh masuk image
+data/
+.env
+.env.*
