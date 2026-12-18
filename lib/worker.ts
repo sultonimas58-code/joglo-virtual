@@ -3,6 +3,7 @@ import path from "path";
 import db, { UPLOAD_DIR } from "./db";
 import { dec } from "./crypto";
 import { getProvider } from "./providers";
+import { fetchForUser } from "./user-proxy";
 
 type Job = {
   id: number; user_id: number; ai_account_id: number; provider: string; kind: "image" | "video";
@@ -43,7 +44,7 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 async function museStart(job: Job, key: string) {
   const base = process.env.MUSE_BASE || "https://api.meta.ai/v1";
   if (job.kind === "image") {
-    const r = await fetch(`${base}/images/generations`, {
+    const r = await fetchForUser(job.user_id, `${base}/images/generations`, {
       method: "POST", headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
       body: JSON.stringify({ model: "muse-image-2.0", prompt: job.prompt, size: museSize(job.ratio) }),
     });
@@ -60,7 +61,7 @@ async function museStart(job: Job, key: string) {
     body.reference_images = [{ image_url: img }];
     body.prompt = `Gunakan karakter dari @Image1. ${job.prompt}`;
   }
-  const r = await fetch(`${base}/videos`, { method: "POST", headers: { authorization: `Bearer ${key}`, "content-type": "application/json" }, body: JSON.stringify(body) });
+  const r = await fetchForUser(job.user_id, `${base}/videos`, { method: "POST", headers: { authorization: `Bearer ${key}`, "content-type": "application/json" }, body: JSON.stringify(body) });
   if (!r.ok) throw new Error(await errText(r));
   const j = await r.json();
   set(job.id, { external_id: j.id, phase: "video" });
@@ -71,7 +72,7 @@ const museSize = (ratio: string) => (ratio === "9:16" ? "1024x1792" : ratio === 
 async function openaiStart(job: Job, key: string) {
   const base = process.env.OPENAI_BASE || "https://api.openai.com/v1";
   if (job.kind === "image") {
-    const r = await fetch(`${base}/images/generations`, {
+    const r = await fetchForUser(job.user_id, `${base}/images/generations`, {
       method: "POST", headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
       body: JSON.stringify({ model: "gpt-image-1", prompt: job.prompt, size: job.ratio === "9:16" ? "1024x1536" : job.ratio === "1:1" ? "1024x1024" : "1536x1024" }),
     });
@@ -84,7 +85,7 @@ async function openaiStart(job: Job, key: string) {
   }
   const secs = job.duration >= 30 ? "12" : job.duration >= 15 ? "12" : job.duration >= 10 ? "8" : "4";
   const size = job.ratio === "9:16" ? "720x1280" : job.ratio === "1:1" ? "720x720" : "1280x720";
-  const r = await fetch(`${base}/videos`, {
+  const r = await fetchForUser(job.user_id, `${base}/videos`, {
     method: "POST", headers: { authorization: `Bearer ${key}`, "content-type": "application/json" },
     body: JSON.stringify({ model: "sora-2", prompt: job.prompt, seconds: secs, size }),
   });
@@ -93,7 +94,7 @@ async function openaiStart(job: Job, key: string) {
   set(job.id, { external_id: j.id, phase: "video", error: "" });
 }
 async function openaiPoll(job: Job, key: string) {
-  const r = await fetch(`${process.env.OPENAI_BASE || "https://api.openai.com/v1"}/videos/${job.external_id}`, { headers: { authorization: `Bearer ${key}` } });
+  const r = await fetchForUser(job.user_id, `${process.env.OPENAI_BASE || "https://api.openai.com/v1"}/videos/${job.external_id}`, { headers: { authorization: `Bearer ${key}` } });
   if (!r.ok) throw new Error(await errText(r));
   const j = await r.json();
   if (j.status === "failed") throw new Error(j.error?.message || "Render video gagal");
@@ -107,7 +108,7 @@ async function manusStart(job: Job, key: string) {
   const kindTxt = job.kind === "image" ? "gambar (PNG/JPG)" : `video MP4 ${job.duration} detik`;
   const prompt = `Buatkan ${kindTxt} dari permintaan berikut. Rasio ${job.ratio}. Permintaan user: "${job.prompt}". Hasil harus berupa ${job.kind === "image" ? "satu file gambar" : "satu file video MP4"} siap unduh, tanpa penjelasan tambahan.`;
   const content: Record<string, unknown>[] = [{ type: "text", text: prompt }];
-  const r = await fetch("https://api.manus.ai/v2/task.create", {
+  const r = await fetchForUser(job.user_id, "https://api.manus.ai/v2/task.create", {
     method: "POST", headers: { "x-manus-api-key": key, "content-type": "application/json" },
     body: JSON.stringify({ message: { content } }),
   });
@@ -119,14 +120,14 @@ async function manusStart(job: Job, key: string) {
 }
 async function manusPoll(job: Job, key: string) {
   const h = { "x-manus-api-key": key, "content-type": "application/json" };
-  const t = await fetch(`https://api.manus.ai/v2/task.detail?task_id=${encodeURIComponent(job.external_id)}`, { headers: h });
+  const t = await fetchForUser(job.user_id, `https://api.manus.ai/v2/task.detail?task_id=${encodeURIComponent(job.external_id)}`, { headers: h });
   if (!t.ok) throw new Error(await errText(t));
   const d = await t.json();
   const td = d.task || d.data || d;
   const status = td.status || td.agent_status;
   if (status === "error") throw new Error("Tugas Manus gagal");
   if (status === "running" || status === "waiting" || td.has_running_background_jobs) { set(job.id, { progress: 30 }); return false; }
-  const a = await fetch("https://api.manus.ai/v2/artifact.list", { method: "POST", headers: h, body: JSON.stringify({ task_id: job.external_id, limit: 50 }) });
+  const a = await fetchForUser(job.user_id, "https://api.manus.ai/v2/artifact.list", { method: "POST", headers: h, body: JSON.stringify({ task_id: job.external_id, limit: 50 }) });
   if (!a.ok) throw new Error(await errText(a));
   const aj = await a.json();
   const list: Record<string, string>[] = aj.artifacts || aj.data || [];
@@ -135,7 +136,7 @@ async function manusPoll(job: Job, key: string) {
   if (!hit) { set(job.id, { progress: 70 }); return false; }
   const url = hit.download_url || hit.url;
   if (!url) throw new Error("Tautan hasil Manus tidak ditemukan");
-  if (job.kind === "image") { const c = await fetch(url); if (!c.ok) throw new Error("Gagal mengambil gambar dari Manus"); await saveImage(job, Buffer.from(await c.arrayBuffer()).toString("base64")); }
+  if (job.kind === "image") { const c = await fetchForUser(job.user_id, url); if (!c.ok) throw new Error("Gagal mengambil gambar dari Manus"); await saveImage(job, Buffer.from(await c.arrayBuffer()).toString("base64")); }
   else await linkVideo(job, "manus", url);
   return true;
 }
@@ -168,7 +169,7 @@ async function tick() {
       const key = apiKeyOf(job.ai_account_id);
       try {
         if (job.provider === "muse" && job.phase === "video") {
-          const r = await fetch(`${process.env.MUSE_BASE || "https://api.meta.ai/v1"}/videos/${job.external_id}`, { headers: { authorization: `Bearer ${key}` } });
+          const r = await fetchForUser(job.user_id, `${process.env.MUSE_BASE || "https://api.meta.ai/v1"}/videos/${job.external_id}`, { headers: { authorization: `Bearer ${key}` } });
           if (!r.ok) throw new Error(await errText(r));
           const v = await r.json();
           if (v.status === "failed") throw new Error(v.error?.message || "Render video gagal");
