@@ -1,6 +1,5 @@
 # JOGLO Virtual + VPN tertanam (WireGuard lewat gluetun).
-# Semua koneksi keluar aplikasi (termasuk ke server AI user) lewat VPN.
-# Isi variabel VPN_* di .env (lihat .env.example).
+# Aplikasi tetap menggunakan port internal 3000; port publik VPS adalah 80.
 services:
   vpn:
     image: qmcgaw/gluetun:latest
@@ -9,7 +8,7 @@ services:
     devices: ["/dev/net/tun:/dev/net/tun"]
     env_file: .env
     ports:
-      - "${APP_PORT:-3000}:3000"
+      - "80:3000"
     restart: unless-stopped
     healthcheck:
       test: ["CMD", "wget", "-qO-", "https://ipinfo.io/ip"]
@@ -20,7 +19,7 @@ services:
   joglo:
     build: .
     container_name: joglo
-    network_mode: "service:vpn"      # seluruh trafik aplikasi keluar lewat VPN
+    network_mode: "service:vpn"
     depends_on:
       vpn:
         condition: service_healthy
