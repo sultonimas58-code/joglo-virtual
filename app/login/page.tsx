@@ -7,7 +7,7 @@ export default function LoginPage() {
   const router = useRouter();
   const info = useInfo();
   const [mode, setMode] = useState<"login" | "register">("login");
-  const [u, setU] = useState(""), [email, setEmail] = useState(""), [p, setP] = useState(""), [p2, setP2] = useState(""), [code, setCode] = useState("");
+  const [u, setU] = useState(""), [email, setEmail] = useState(""), [p, setP] = useState(""), [p2, setP2] = useState("");
   const [msg, setMsg] = useState(""), [err, setErr] = useState(""), [token, setToken] = useState("");
   const [busy, setBusy] = useState(false);
   const wa = info?.settings?.wa_number;
@@ -22,7 +22,7 @@ export default function LoginPage() {
     try {
       if (mode === "register") {
         if (p !== p2) { setErr("Password tidak sama"); return; }
-        const r = await fetch("/api/register", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ username: mode === "register" ? email : u, password: p, code }) });
+        const r = await fetch("/api/register", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ username: email, password: p }) });
         const j = await r.json();
         if (!r.ok) setErr(j.error);
         else if (j.active) { const l = await fetch("/api/login", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ username: u, password: p }) }); if (l.ok) router.push("/"); else setErr("Daftar berhasil, silakan masuk."); }
@@ -48,7 +48,6 @@ export default function LoginPage() {
         <label className="field">Password<input type="password" value={p} onChange={(e) => setP(e.target.value)} autoComplete={mode === "register" ? "new-password" : "current-password"} required /></label>
         {mode === "register" && <>
           <label className="field">Ulangi Password<input type="password" value={p2} onChange={(e) => setP2(e.target.value)} required /></label>
-          <label className="field">Token (opsional, dari admin)<input value={code} onChange={(e) => setCode(e.target.value.toUpperCase())} placeholder="JG-XXXXX-XXXXX" autoCapitalize="characters" /></label>
         </>}
         {err && <div className="err">{err}</div>}
         {msg && <div className="ok">{msg}</div>}
@@ -62,7 +61,7 @@ export default function LoginPage() {
         {token && tgCode(token) && <a className="walink" style={{ background: "#229ed9" }} href={tgCode(token)} target="_blank" rel="noreferrer">✈️ Kirim kode ke Telegram admin</a>}
         <button className="btn" style={{ width: "100%" }} disabled={busy}>{mode === "register" ? "Daftar" : "Masuk"}</button>
       </form>
-      {mode === "register" && <p className="sub" style={{ textAlign: "center" }}>Tanpa kode: sistem membuat token khusus, aktif setelah Anda kirim kodenya ke admin. Dengan kode dari admin: langsung aktif.</p>}
+      {mode === "register" && <p className="sub" style={{ textAlign: "center" }}>Setelah mendaftar, sistem otomatis membuat token. Akun dan token akan aktif setelah disetujui admin.</p>}
       {waLink && <a className="walink" href={waLink} target="_blank" rel="noreferrer">💬 Beli token via WhatsApp</a>}
     </div>
   );
