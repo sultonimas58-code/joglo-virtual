@@ -77,7 +77,7 @@ export default function Home() {
       {openAcc && <OpenAcc acc={openAcc} provider={P(openAcc.provider)} onClose={() => setOpenAcc(null)} />}
       {edit && <EditAcc acc={edit} onClose={() => setEdit(null)} onSaved={() => { setEdit(null); say("Disimpan"); load(); }} />}
       <div className="panel" style={{ marginTop: 20, textAlign: "center" }}><b>Tentang Aplikasi</b><div className="small" style={{ marginTop: 6 }}>JOGLO Virtual · Versi 1.0.0</div></div>
-      {pw && <ChangePw onClose={() => setPw(false)} />
+      {pw && <ChangePw onClose={() => setPw(false)} />}
       <Toast msg={msg} />
     </div>
   );
